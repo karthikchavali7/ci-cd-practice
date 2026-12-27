@@ -12,8 +12,32 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest            # a failure here fails the pipeline
 
+  loadtest:
+    needs: test               # only load test if the unit tests passed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: nohup python web.py &                            # start the app in the background
+      - run: sleep 2 && curl -s "http://localhost:8000/add?a=2&b=3"   # check it answers
+      - run: |                                                # download JMeter
+          wget -q https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz
+          tar -xzf apache-jmeter-5.6.3.tgz
+      - run: apache-jmeter-5.6.3/bin/jmeter -n -t loadtest.jmx -l results.jtl -e -o report   # run the test
+      - run: |                                                # fail if any request failed
+          FAILED=$(awk -F, 'NR>1 && $8=="false"' results.jtl | wc -l)
+          echo "Failed requests: $FAILED"
+          test "$FAILED" -eq 0
+      - uses: actions/upload-artifact@v4                      # keep the HTML report
+        if: always()
+        with:
+          name: jmeter-report
+          path: report
+
   docker:
-    needs: test               # only build the box if the tests passed
+    needs: loadtest           # only ship the box if the load test passed
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4                  # get your code
