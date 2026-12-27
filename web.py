@@ -1,3 +1,4 @@
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -8,6 +9,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
         if url.path == "/add":
+            time.sleep(0.6)    # pretend the app got slow
             q = parse_qs(url.query)
             result = add(int(q["a"][0]), int(q["b"][0]))
             body = str(result).encode()
