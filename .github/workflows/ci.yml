@@ -11,3 +11,11 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest            # a failure here fails the pipeline
+
+  docker:
+    needs: test               # only build the box if the tests passed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4                  # get your code
+      - run: docker build -t ci-cd-practice .      # make the box from the Dockerfile
+      - run: docker run --rm ci-cd-practice        # run the box
