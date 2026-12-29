@@ -42,7 +42,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4                  # get your code
       - run: docker build -t ci-cd-practice .      # make the box from the Dockerfile
-      - run: docker run --rm ci-cd-practice        # run the box
+      - run: docker run -d -p 8000:8000 --name app ci-cd-practice     # start the box in the background
+      - run: sleep 2 && curl -sf "http://localhost:8000/add?a=2&b=3"  # check it answers 5
+      - run: docker stop app                                          # stop it
       - uses: docker/login-action@v3               # log in to Docker Hub
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
